@@ -60,25 +60,25 @@ uv run twine check dist/*
 ```powershell
 git checkout main
 git pull --ff-only
-git tag -a v0.21.0 -m "v0.21.0"
-git push origin v0.21.0
+git tag -a v0.22.0 -m "v0.22.0"
+git push origin v0.22.0
 
-gh release create v0.21.0 --title "0.21.0" --notes-file Docs/RELEASE_NOTES_0.21.0.md
+gh release create v0.22.0 --title "0.22.0" --notes-file Docs/RELEASE_NOTES_0.22.0.md
 ```
 
 可手动附加构建产物：
 
 ```powershell
 uv build
-gh release upload v0.21.0 dist/solidworks_mcp-0.21.0-py3-none-any.whl dist/solidworks_mcp-0.21.0.tar.gz
+gh release upload v0.22.0 dist/solidworks_mcp_pro-0.22.0-py3-none-any.whl dist/solidworks_mcp_pro-0.22.0.tar.gz
 ```
 
 ## 热修复
 
-1. 从发布标签拉分支：`git switch -c hotfix/v0.21.1 v0.21.0`。
+1. 从发布标签拉分支：`git switch -c hotfix/v0.22.1 v0.22.0`。
 2. 做最小修复并加回归测试。
 3. 更新 patch 版本和 CHANGELOG，向 `main` 提 PR。
-4. 合并后打 `v0.21.1` 标签并发布 GitHub Release。
+4. 合并后打 `v0.22.1` 标签并发布 GitHub Release。
 
 ## 回滚
 

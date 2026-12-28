@@ -23,7 +23,7 @@ flowchart LR
 | 层 | 职责 | 禁止 |
 |---|---|---|
 | `server.py` | CLI 入口、公共 re-export、`main()` | 放工具体或 COM 逻辑 |
-| `tools/` | 按领域声明 88 个 MCP 工具，校验参数、委托、错误归一化 | 放 COM 逻辑或建模状态 |
+| `tools/` | 按领域声明 108 个 MCP 工具，校验参数、委托、错误归一化 | 放 COM 逻辑或建模状态 |
 | `app.py` | FastMCP 实例、连接说明、guide 资源、`_call`/`_failure`、worker/session 装配 | 声明领域工具 |
 | `com_worker.py` | 一个 STA 线程，串行化所有 COM 调用 | 回调 asyncio 或并发执行 |
 | `binding.py` | 用生成的类型库接口包装原始 dispatch；按 dispid 调用 | 假设 late binding 可用 |

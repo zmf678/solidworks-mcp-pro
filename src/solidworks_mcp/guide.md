@@ -391,5 +391,13 @@ a proven battery socket:
   SolidWorks fails. With no current document, `close_part` closes SolidWorks'
   active one if it is saved; `get_status` shows which one that is.
 - Tools failing in ways this guide does not explain? Ask the user to run
-  `uvx solidworks-mcp --selftest` with SolidWorks open: it shows which tool
+  `uv run solidworks-mcp-pro --selftest` with SolidWorks open: it shows which tool
   areas work on their installation and ends with where to report it.
+
+## Pro 0.22 assembly workflow
+
+Check get_server_info before work. Use insert_components with stable task IDs and check get_task_status before retrying.
+Set gear phase before add_gear_mate, attach rigid items with add_lock_mate and drive a planar face with add_angle_driver.
+In check_motion give watch entries with component, axis, point_mm and signed ratio. Inspect motion_ok and restored separately from clash_free.
+Use manage_configurations and create_exploded_view on an unused configuration. export_scene can render the same visible meshes to offline HTML and MP4.
+See Docs/PRO-0.22.md for the new tools, bounds and approximations. Native CAD changes in this version await live validation.

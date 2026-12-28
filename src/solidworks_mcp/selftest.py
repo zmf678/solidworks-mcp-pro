@@ -224,7 +224,7 @@ def _version_of(distribution) -> str:
 
 
 def _report_hint() -> None:
-    entries = importlib.metadata.metadata("solidworks-mcp").get_all("Project-URL") or []
+    entries = importlib.metadata.metadata("solidworks-mcp-pro").get_all("Project-URL") or []
     urls = dict(entry.split(", ", 1) for entry in entries)
     print("Please report the result, whether it worked or not:")
     print(

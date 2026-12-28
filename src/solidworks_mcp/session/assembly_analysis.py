@@ -7,7 +7,8 @@ run on the COM worker thread (see :mod:`solidworks_mcp.com_worker`).
 import math
 
 from .. import binding
-from ..errors import SolidWorksError
+from ..errors import OperationError, SolidWorksError
+from ..kinematics import MotionAudit, different
 from ..mesh_tools import section
 from ..region_tools import swept_outline
 from ..units import m_to_mm, mm_to_m
@@ -18,7 +19,9 @@ class AssemblyAnalysisMixin:
     """Interference, distance checks, motion studies and swept regions."""
 
     @_reads_only
-    def check_interference(self) -> dict:
+    def check_interference(
+        self, include_multibody: bool = False, treat_subassemblies_as_components: bool = True
+    ) -> dict:
         """Find components whose solids overlap; volumes in mm^3, per pair.
 
         Touching faces are NOT an interference (a bed standing on the floor is
@@ -31,8 +34,8 @@ class AssemblyAnalysisMixin:
         if manager is None:
             raise SolidWorksError("Could not open the InterferenceDetectionManager.")
         manager.TreatCoincidenceAsInterference = False
-        manager.TreatSubAssembliesAsComponents = True
-        manager.IncludeMultibodyPartInterferences = False
+        manager.TreatSubAssembliesAsComponents = treat_subassemblies_as_components
+        manager.IncludeMultibodyPartInterferences = include_multibody
         pairs = {}
         try:
             found = manager.GetInterferences()
@@ -48,7 +51,16 @@ class AssemblyAnalysisMixin:
         result = sorted(pairs.values(), key=lambda e: -e["volume_mm3"])
         for entry in result:
             entry["volume_mm3"] = round(entry["volume_mm3"], 4)
-        return {"ok": True, "count": len(result), "interferences": result}
+        return {
+            "ok": True,
+            "count": len(result),
+            "interferences": result,
+            "scope": {
+                "multibody": include_multibody,
+                "subassemblies_as_components": treat_subassemblies_as_components,
+                "touching": False,
+            },
+        }
 
     @_reads_only
     def measure_distance(
@@ -207,7 +219,17 @@ class AssemblyAnalysisMixin:
         outward = [-n for n in normal] if face.FaceInSurfaceSense() else list(normal)
         return sum((p - q) * n for p, q, n in zip(point, nearest, outward)) < 0
 
-    def check_motion(self, dimension_name: str, values: list, distances: list | None = None) -> dict:
+    def check_motion(
+        self,
+        dimension_name: str,
+        values: list,
+        distances: list | None = None,
+        watch: list | None = None,
+        must_move: list | None = None,
+        must_stay: list | None = None,
+        angle_tolerance_deg: float = 0.01,
+        center_tolerance_mm: float = 0.01,
+    ) -> dict:
         """Step a dimension through `values` and check the assembly at every
         step: an angle mate's joint angle (degrees) or a distance mate's travel
         (mm), as add_mate returns them.
@@ -234,7 +256,13 @@ class AssemblyAnalysisMixin:
         original = dim.SystemValue
         everything = self._nested_components(self._components(asm))  # a joint inside a sub-assembly moves its parts
         start = {c.Name2: self._transform_data(c) for c in everything}
+        if not all(math.isfinite(v) for v in values):
+            raise SolidWorksError("Motion samples must be finite.")
+        audit = MotionAudit(start, watch, must_move, must_stay, unit, angle_tolerance_deg, center_tolerance_mm)
+        previous = from_system(original)
         moving, steps = set(), []
+        primary = None
+        problems = []
         try:
             for value in values:
                 target = self._joint_angle(dim, unit, value)
@@ -245,17 +273,55 @@ class AssemblyAnalysisMixin:
                         f"'{dimension_name}' did not take {value:g} {unit} (it reads "
                         f"{applied:g}): is it a driven dimension?"
                     )
-                moving |= {c.Name2 for c in everything if self._moved(start.get(c.Name2), c)}
+                if not rebuilt:
+                    raise OperationError(
+                        "REBUILD_FAILED",
+                        f"Rebuild failed at {value:g} {unit}",
+                        stage="sample",
+                        target=dimension_name,
+                        value=value,
+                    )
+                now = {c.Name2: self._transform_data(c) for c in everything}
+                increment = applied - previous
+                if unit == "deg":
+                    increment = math.remainder(increment, 360)
+                observations, errors = audit.step(now, increment)
+                previous = applied
+                problems.extend(errors)
+                moving |= {name for name in now if different(start[name], now[name])}
                 steps.append(
                     {
                         f"value_{unit}": value,
                         "rebuild_ok": rebuilt,
+                        "observations": observations,
+                        "violations": errors,
                         "interferences": self.check_interference()["interferences"],
                         "distances": [self.measure_distance(a, b) for a, b in pairs],
                     }
                 )
+        except Exception as exc:
+            primary = exc
+            raise
         finally:
-            self._write_dimension(dim, original)
+            try:
+                restored = self._write_dimension(dim, original)
+                after = {c.Name2: self._transform_data(c) for c in self._nested_components(self._components(asm))}
+                drift = [n for n in start if n not in after or different(start[n], after[n])]
+                if not restored or abs(dim.SystemValue - original) > 1e-8 or drift or start.keys() != after.keys():
+                    raise SolidWorksError(f"drive={from_system(dim.SystemValue):g}, displaced={drift}")
+            except Exception as restore:
+                raise OperationError(
+                    "RESTORE_FAILED",
+                    f"Could not restore {dimension_name}: {restore}",
+                    stage="restore",
+                    target=dimension_name,
+                    side_effects=True,
+                    original_error=str(primary) if primary else None,
+                    restore_error=str(restore),
+                    restored=False,
+                ) from restore
+        if audit.ratio_checked and all(abs(from_system(original) - value) < 1e-9 for value in values):
+            problems.append("No angular excursion to verify the specified ratio.")
         if not moving and any(abs(to_system(value) - original) > 1e-12 for value in values):
             raise SolidWorksError(
                 f"Stepping '{dimension_name}' through {values} moved no component: its mate holds "
@@ -270,7 +336,21 @@ class AssemblyAnalysisMixin:
             closest = min(steps, key=lambda s: s["distances"][i]["distance_mm"])
             smallest.append({**closest["distances"][i], f"at_{unit}": closest[f"value_{unit}"]})
         return {
-            "ok": True,
+            "ok": not problems,
+            **(
+                {
+                    "error": "; ".join(dict.fromkeys(problems)),
+                    "code": "MOTION_MISMATCH",
+                    "stage": "verify",
+                    "side_effects": False,
+                    "retry_safe": True,
+                }
+                if problems
+                else {}
+            ),
+            "motion_ok": not problems if audit.enabled else None,
+            "ratio_checked": audit.ratio_checked,
+            "restored": True,
             "dimension": dimension_name,
             "steps": steps,
             "moving": sorted(moving),
@@ -340,7 +420,10 @@ class AssemblyAnalysisMixin:
         try:
             for value in values:
                 target = self._joint_angle(dim, unit, value)
-                self._write_dimension(dim, to_system(target))
+                if not self._write_dimension(dim, to_system(target)):
+                    raise OperationError(
+                        "REBUILD_FAILED", f"Rebuild failed at {value}", stage="sample", target=dimension
+                    )
                 applied = from_system(dim.SystemValue)
                 if abs(applied - target) > 1e-6:
                     raise SolidWorksError(
@@ -352,7 +435,19 @@ class AssemblyAnalysisMixin:
                     placed = [tuple(place(p) for p in tri) for tri in triangles]
                     sections += [loops for height in heights_mm if (loops := section(placed, key, height))]
         finally:
-            self._write_dimension(dim, original)
+            if (
+                not self._write_dimension(dim, original)
+                or abs(dim.SystemValue - original) > 1e-8
+                or any(self._moved(start[part.Name2], part) for part, _ in pieces)
+            ):
+                raise OperationError(
+                    "RESTORE_FAILED",
+                    f"Could not restore {dimension}",
+                    stage="restore",
+                    target=dimension,
+                    side_effects=True,
+                    restored=False,
+                )
         if not moved and any(abs(to_system(value) - original) > 1e-12 for value in values):
             raise SolidWorksError(
                 f"Stepping '{dimension}' through {values} moved no part of '{comp.Name2}': its "

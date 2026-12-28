@@ -29,7 +29,7 @@ import threading
 
 import pythoncom
 
-from .errors import SolidWorksError
+from .errors import OperationError, SolidWorksError
 
 # Most SolidWorks API calls finish in well under a second; a generous ceiling
 # turns an unattended hang (e.g. an unsuppressed modal dialog) into a readable
@@ -87,10 +87,15 @@ class ComWorker:
         try:
             return await asyncio.wait_for(asyncio.wrap_future(fut), self._call_timeout_s)
         except TimeoutError:
-            raise SolidWorksError(
+            cancelled = fut.cancelled() or fut.cancel()
+            raise OperationError(
+                "COM_TIMEOUT",
                 f"SolidWorks did not respond within {self._call_timeout_s:.0f}s. "
                 "A modal dialog is probably open in SolidWorks. "
-                "Close any dialogs; restart the server if it keeps hanging."
+                "Check task progress before retrying. A running COM call cannot be cancelled.",
+                stage="queue" if cancelled else "execution",
+                side_effects=False if cancelled else None,
+                retry_safe=cancelled,
             )
 
     def shutdown(self) -> None:

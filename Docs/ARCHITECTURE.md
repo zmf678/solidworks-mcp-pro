@@ -23,12 +23,20 @@ attaches to a running instance with `GetActiveObject`.
 | Layer | Responsibility | Must not |
 |---|---|---|
 | `server.py` | CLI entry point, public re-exports, `main()` | Contain tool bodies or COM logic |
-| `tools/` | Declare the 88 MCP tools by domain, validate shapes, delegate, normalise errors | Contain COM logic or modelling state |
+| `tools/` | Declare the 108 MCP tools by domain, validate shapes, delegate, normalise errors | Contain COM logic or modelling state |
 | `app.py` | Own the FastMCP instance, connect-time instructions, guide resource, `_call`/`_failure`, session/worker wiring | Declare domain tools |
 | `com_worker.py` | Own one STA thread and serialise every COM call | Call back into asyncio or run jobs concurrently |
 | `binding.py` | Wrap raw dispatches in generated typelib interface classes; call by dispid | Assume late binding works |
 | `session/` mixins | Implement modelling operations against the current document | Import another mixin module or keep module-level mutable state |
 | pure helpers | Mesh slicing, region outlines, sketch degree-of-freedom planning | Depend on a live SolidWorks instance |
+
+## Pro workflow boundaries
+
+The capability manifest records current argument order and defaults. The legacy manifest protects prior signatures.
+A batch receipt contains the request digest and committed component placements. The same STA worker verifies
+the active configuration before resuming. Reading receipts and build metadata does not attach to CAD.
+Presentation calls extract the visible meshes on the STA worker and send plain data to a render worker.
+The renderer has no SolidWorks references and shares a capture between HTML and MP4.
 
 ## Session composition
 

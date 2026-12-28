@@ -61,7 +61,7 @@
 src/solidworks_mcp/
   server.py          入口与 re-export
   app.py             FastMCP 实例、连接说明、guide 资源、错误归一化
-  tools/             按领域拆分的 MCP 工具声明（88 个）
+  tools/             按领域拆分的 MCP 工具声明（108 个）
     core.py          生命周期/连接
     solids.py        拉伸、旋转、扫掠、放样、基准面、筋
     features.py      孔、螺纹、面特征、切除、圆角、阵列、抽壳
@@ -159,7 +159,7 @@ src/solidworks_mcp/
 ## 8. 已知债务
 
 - Mypy 目前只覆盖核心模块；Mixin 围绕 COM 动态类型，后续需要 Protocol/stub 层。
-- `tools/` 是刻意重复的 88 个 MCP 包装；逻辑在 session，包装保持薄。
+- `tools/` 是刻意重复的 108 个 MCP 包装；逻辑在 session，包装保持薄。
 - 集成测试需要 Windows + 已授权 SolidWorks，不在 CI 中运行。
 - `main` 由 `main-protection` ruleset 保护：必须 PR、四个 CI 检查通过且分支最新，
   禁止删除/强推。

@@ -7,10 +7,11 @@ run on the COM worker thread (see :mod:`solidworks_mcp.com_worker`).
 import contextlib
 import os
 import re
+import uuid
 
 import pythoncom
 
-from .. import __version__, binding
+from .. import binding
 from ..constants import (
     IMPORT_FORMATS,
     LENGTH_UNITS,
@@ -28,7 +29,8 @@ from ..constants import (
     SW_TOGGLE_INPUT_DIM_VAL_ON_CREATE,
     SW_UNITS_LINEAR,
 )
-from ..errors import SolidWorksError
+from ..errors import OperationError, SolidWorksError
+from ..identity import server_info
 from ._constants import SessionConstants
 from ._decorators import _reads_only
 
@@ -37,6 +39,9 @@ class CoreMixin:
     """Connection, document lifecycle, guarded calls and COM-thread helpers."""
 
     def __init__(self) -> None:
+        self._doc_tokens = {}
+        self._detached = False
+        self._lost_application = False
         self._sw = None  # early-bound ISldWorks
         self._mod = None  # generated wrapper module
         self._model = None  # current IModelDoc2
@@ -157,6 +162,15 @@ class CoreMixin:
             )
         return binding.wrap(model, self._mod.IAssemblyDoc)
 
+    def _doc_token(self, model):
+        if model is None:
+            return None
+        # Keep only a token, not a COM reference.
+        key = (model.GetPathName() or model.GetTitle(), int(model.GetType()))
+        if key not in self._doc_tokens:
+            self._doc_tokens[key] = uuid.uuid4().hex
+        return self._doc_tokens[key]
+
     def get_status(self) -> dict:
         sw = self._ensure()
         active = binding.wrap(sw.ActiveDoc, self._mod.IModelDoc2)
@@ -164,7 +178,10 @@ class CoreMixin:
         return {
             "ok": True,
             "connected": True,
-            "server_version": __version__,
+            **server_info(),
+            "document_id": self._doc_token(self._model),
+            "active_document_id": self._doc_token(active),
+            "document_detached": self._detached,
             "revision": self._revision(),
             "active_document": active_title,
             "current_part": self._model.GetTitle() if self._model is not None else None,
@@ -227,6 +244,7 @@ class CoreMixin:
             return self._close_active_document()
         title = self._require_model().GetTitle()
         self._sw.CloseDoc(title)
+        self._doc_tokens.clear()
         self._model = None
         return {"ok": True, "closed": title}
 
@@ -235,6 +253,7 @@ class CoreMixin:
 
     def _document_entry(self, document) -> dict:
         return {
+            "document_id": self._doc_token(document),
             "title": document.GetTitle(),
             "path": document.GetPathName(),
             "type": self._DOC_TYPES.get(int(document.GetType()), "other"),
@@ -447,11 +466,52 @@ class CoreMixin:
         self._guard_depth += 1
         try:
             self._reattach_if_gone()
-            snapshot = self._history_snapshot()
+            if self._lost_application and self._model is None and getattr(fn, "__name__", "") == "close_part":
+                raise OperationError(
+                    "DOCUMENT_DETACHED",
+                    "Application restarted. Select the intended document first.",
+                    stage="dispatch",
+                    side_effects=False,
+                )
+            try:
+                snapshot = self._history_snapshot()
+            except pythoncom.com_error as exc:
+                if exc.hresult not in self._GONE_HRESULTS:
+                    raise
+                self._model = None
+                self._doc_tokens.clear()
+                self._detached = True
+                snapshot = None
+            if (
+                self._detached
+                and self._model is None
+                and getattr(fn, "__name__", "")
+                not in {
+                    "get_status",
+                    "list_documents",
+                    "activate_document",
+                    "open_part",
+                    "open_assembly",
+                    "new_assembly",
+                    "new_part",
+                }
+            ):
+                raise OperationError(
+                    "DOCUMENT_DETACHED",
+                    "The original document was closed. Explicitly open or activate the target first.",
+                    stage="dispatch",
+                    side_effects=False,
+                )
+            if self._model is not None:
+                self._detached = False
             busy = self._command_in_progress(True)
             try:
                 with self._quiet_ui():
-                    return fn(*args, **kwargs)
+                    result = fn(*args, **kwargs)
+                    if self._model is not None:
+                        self._detached = False
+                        self._lost_application = False
+                    return result
             except SolidWorksError as exc:
                 left = self._roll_back(snapshot)
                 if left:
@@ -496,6 +556,8 @@ class CoreMixin:
             if exc.hresult not in self._GONE_HRESULTS:
                 raise
             self._sw = self._model = None
+            self._doc_tokens.clear()
+            self._lost_application = True
             self.connect()
 
     @contextlib.contextmanager

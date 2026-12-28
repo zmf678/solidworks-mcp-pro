@@ -12,9 +12,9 @@ not against the shape "looking right".**
 |---|---|---|---|
 | Unit | default | No | Pure geometry, selectors, validation, packaging, tool forwarding, modularity guards |
 | Integration | `@pytest.mark.solidworks` | Yes, running and licensed | Build real features and compare measured volume/mass/mates with hand calculations |
-| Portability | `tests/test_server_portability.py` | No (blocks pywin32) | Server starts off Windows, lists 88 tools, fails loud |
+| Portability | `tests/test_server_portability.py` | No (blocks pywin32) | Server starts off Windows, lists 108 tools, fails loud |
 | Packaging | `tests/test_packaging.py` | No | `pyproject.toml`, `server.json`, `__version__` and README marker agree |
-| Modularity | `tests/test_modularity.py` | No | Mixins composed, no helper shadowing, 88 unique tools, no cross-mixin imports |
+| Modularity | `tests/test_modularity.py` | No | Mixins composed, no helper shadowing, 108 unique tools, no cross-mixin imports |
 | Selftest | `solidworks-mcp --selftest` | Yes | User-machine smoke test with small parts and hand calculations |
 
 ## Commands
@@ -94,7 +94,7 @@ and this test covers the wiring automatically.
 
 - a mixin is missing from `SolidWorksSession`;
 - two mixins define the same helper name;
-- a tool name is duplicated or the total is not 88;
+- a tool name is duplicated or the signature manifest is out of sync or a legacy parameter changes;
 - a mixin imports another mixin;
 - `server.py` does not re-export every declared tool.
 

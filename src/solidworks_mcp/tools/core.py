@@ -8,6 +8,14 @@ from ..app import _call, _session, mcp
 
 
 @mcp.tool()
+async def get_server_info() -> dict:
+    """Show fork, version, source revision and capabilities without attaching to SolidWorks."""
+    from ..app import _call_without_solidworks
+
+    return await _call_without_solidworks(_session.get_server_info)
+
+
+@mcp.tool()
 async def get_status() -> dict:
     """Report whether SolidWorks is reachable, its revision, this server's version, and the active/current part."""
     return await _call(_session.get_status)

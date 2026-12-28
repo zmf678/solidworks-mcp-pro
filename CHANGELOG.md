@@ -5,6 +5,25 @@ All notable changes to this project are documented here. This project follows
 
 ## [Unreleased]
 
+## [0.22.0] — 2026-12-28
+
+### Added
+- Twenty Pro tools for local identity, batch receipts and placement, mechanical mates, configuration and exploded views, multi-loop solids, helical gears, bearings, nominal hardware, properties, BOM, assembly drawings and portable scene exports.
+- Signed rotation, axis drift, required component motion and fixed component assertions. Optional MP4 support uses the video extra.
+- Offline regression fixtures for the 128-instance workflow. See [Pro examples](Docs/PRO-0.22.md) for assumptions and limits.
+
+### Changed
+- The GitHub distribution is now named solidworks-mcp-pro. The Python module and original tool names remain compatible. The install adds a Pro-specific CLI. Use a dedicated environment.
+- Validate the current capability manifest against legacy signatures. Keep serialized STA calls and perform rendering off the COM worker.
+
+### Fixed
+- Detect stale document references separately from an application restart. Refuse redirected writes.
+- Check rebuild and restore outcomes, report rollback residue and keep prior successful insertion chunks.
+- Support the documented python -m solidworks_mcp.server entry point.
+
+### Verification
+- Offline tests, simulated COM failures and synthetic presentation exports. No live SolidWorks testing was performed for this release.
+
 ## [0.21.0] — 2026-11-25
 
 ### Added

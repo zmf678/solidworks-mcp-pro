@@ -1,0 +1,478 @@
+{
+  "activate_document": [
+    "title: str"
+  ],
+  "add_boss_on_face": [
+    "diameter_mm: float",
+    "face: str",
+    "x_mm: float",
+    "y_mm: float",
+    "z_mm: float",
+    "height_mm: float",
+    "name: str='Boss'",
+    "from_edges: bool=False"
+  ],
+  "add_box": [
+    "width_mm: float",
+    "height_mm: float",
+    "depth_mm: float",
+    "name: str='BlockExtrude'"
+  ],
+  "add_chamfer": [
+    "distance_mm: float",
+    "edges: str='all'",
+    "name: str='Chamfer'",
+    "angle_deg: float=45.0",
+    "from_face: str | None=None"
+  ],
+  "add_circular_pattern": [
+    "count: int",
+    "center_x_mm: float",
+    "center_y_mm: float",
+    "feature_name: str | None=None"
+  ],
+  "add_cone": [
+    "bottom_diameter_mm: float",
+    "top_diameter_mm: float",
+    "height_mm: float",
+    "name: str='Revolve'"
+  ],
+  "add_counterbore_hole": [
+    "clearance_diameter_mm: float",
+    "cbore_diameter_mm: float",
+    "cbore_depth_mm: float",
+    "x_mm: float",
+    "y_mm: float",
+    "name: str='Counterbore'"
+  ],
+  "add_cylinder": [
+    "diameter_mm: float",
+    "height_mm: float",
+    "name: str='Revolve'"
+  ],
+  "add_disc": [
+    "diameter_mm: float",
+    "thickness_mm: float",
+    "name: str='Disc'",
+    "x_mm: float=0.0",
+    "y_mm: float=0.0"
+  ],
+  "add_extruded_profile": [
+    "points_mm: list",
+    "depth_mm: float",
+    "name: str='Extrude'",
+    "corner_radii_mm: float | list | None=None",
+    "rotate_deg: float=0.0",
+    "about_mm: list | None=None",
+    "draft_deg: float=0.0",
+    "merge: bool=True"
+  ],
+  "add_extruded_profile_on_face": [
+    "points_mm: list",
+    "face: str",
+    "depth_mm: float",
+    "name: str='Boss'",
+    "corner_radii_mm: float | list | None=None"
+  ],
+  "add_extruded_profile_on_plane": [
+    "points_mm: list",
+    "plane: str",
+    "depth_mm: float",
+    "reverse: bool=False",
+    "name: str='Extrude'",
+    "corner_radii_mm: float | list | None=None",
+    "draft_deg: float=0.0",
+    "merge: bool=True"
+  ],
+  "add_extruded_slot": [
+    "start_mm: list",
+    "end_mm: list",
+    "width_mm: float",
+    "depth_mm: float",
+    "name: str='Slot'"
+  ],
+  "add_extruded_spline": [
+    "points_mm: list",
+    "depth_mm: float",
+    "name: str='Spline'"
+  ],
+  "add_fillet": [
+    "radius_mm: float",
+    "edges: str='all'",
+    "name: str='Fillet'",
+    "radii_at_mm: list | None=None",
+    "skip_shorter_mm: float | None=None",
+    "tangent_propagation: bool=False"
+  ],
+  "add_full_round": [
+    "face: str",
+    "x_mm: float",
+    "y_mm: float",
+    "z_mm: float",
+    "name: str='FullRound'"
+  ],
+  "add_hole": [
+    "diameter_mm: float",
+    "x_mm: float",
+    "y_mm: float",
+    "name: str='Hole'"
+  ],
+  "add_hole_on_face": [
+    "diameter_mm: float",
+    "face: str",
+    "x_mm: float",
+    "y_mm: float",
+    "z_mm: float",
+    "depth_mm: float | None=None",
+    "name: str='Hole'",
+    "from_edges: bool=False"
+  ],
+  "add_hole_wizard": [
+    "kind: str",
+    "size: str",
+    "face: str",
+    "x_mm: float",
+    "y_mm: float",
+    "z_mm: float",
+    "depth_mm: float | None=None",
+    "fit: str='normal'",
+    "thread: str='cosmetic'",
+    "name: str | None=None",
+    "standard: str='GB'"
+  ],
+  "add_linear_pattern": [
+    "count: int",
+    "spacing_mm: float",
+    "direction: str='+x'",
+    "feature_name: str | None=None"
+  ],
+  "add_lofted_solid": [
+    "profiles_mm: list",
+    "heights_mm: list",
+    "name: str='Loft'"
+  ],
+  "add_mate": [
+    "comp_a: str",
+    "face_a: str",
+    "comp_b: str",
+    "face_b: str",
+    "mate_type: str='coincident'",
+    "distance_mm: float=0.0",
+    "angle_deg: float=0.0",
+    "flip: bool=False"
+  ],
+  "add_mirror": [
+    "plane: str",
+    "offset_mm: float=0.0",
+    "features: list | None=None",
+    "name: str='Mirror'"
+  ],
+  "add_plane": [
+    "base: str='front'",
+    "offset_mm: float=0.0",
+    "angle_deg: float=0.0",
+    "about: str | None=None",
+    "name: str | None=None"
+  ],
+  "add_revolved_profile": [
+    "profile_mm: list",
+    "angle_deg: float=360.0",
+    "name: str='Revolve'",
+    "corner_radii_mm: float | list | None=None",
+    "axis_mm: list | None=None"
+  ],
+  "add_rib": [
+    "start_mm: list",
+    "end_mm: list",
+    "toward_mm: list",
+    "thickness_mm: float",
+    "z_mm: float",
+    "name: str='Rib'"
+  ],
+  "add_shell": [
+    "thickness_mm: float",
+    "open_face: str | list='+z'"
+  ],
+  "add_sketch": [
+    "plane: str",
+    "start_mm: list",
+    "segments: list",
+    "name: str | None=None"
+  ],
+  "add_swept_pipe": [
+    "path_mm: list",
+    "diameter_mm: float",
+    "bend_radius_mm: float=0.0",
+    "name: str='Pipe'",
+    "smooth: bool=False"
+  ],
+  "add_swept_profile": [
+    "profile_mm: list",
+    "path_mm: list",
+    "bend_radius_mm: float=0.0",
+    "name: str='Sweep'",
+    "corner_radii_mm: float | list | None=None"
+  ],
+  "add_text_on_face": [
+    "text: str",
+    "face: str",
+    "x_mm: float",
+    "y_mm: float",
+    "z_mm: float",
+    "height_mm: float",
+    "depth_mm: float",
+    "emboss: bool=False",
+    "font: str | None=None",
+    "name: str='Text'"
+  ],
+  "add_thread": [
+    "size: str",
+    "x_mm: float",
+    "y_mm: float",
+    "z_mm: float",
+    "length_mm: float",
+    "internal: bool=False",
+    "name: str='Thread'"
+  ],
+  "check_interference": [],
+  "check_motion": [
+    "dimension_name: str",
+    "values: list",
+    "distances: list | None=None"
+  ],
+  "check_printability": [
+    "up: str='+z'",
+    "overhang_deg: float=45.0",
+    "min_wall_mm: float | None=None"
+  ],
+  "close_part": [
+    "save: bool=False"
+  ],
+  "combine_bodies": [
+    "operation: str",
+    "main: str",
+    "tools: list | None=None",
+    "name: str='Combine'"
+  ],
+  "compare_with_mesh": [
+    "path: str",
+    "axis: str",
+    "heights_mm: list",
+    "frame: str='object'",
+    "offset_mm: list | None=None"
+  ],
+  "cut_offset_pocket": [
+    "face: str",
+    "x_mm: float",
+    "y_mm: float",
+    "z_mm: float",
+    "rim_mm: float",
+    "depth_mm: float | None=None",
+    "name: str='Pocket'"
+  ],
+  "cut_profile": [
+    "points_mm: list",
+    "depth_mm: float | None=None",
+    "name: str='Cut'",
+    "corner_radii_mm: float | list | None=None",
+    "rotate_deg: float=0.0",
+    "about_mm: list | None=None"
+  ],
+  "cut_profile_on_face": [
+    "points_mm: list",
+    "face: str",
+    "depth_mm: float | None=None",
+    "name: str='Cut'",
+    "corner_radii_mm: float | list | None=None"
+  ],
+  "cut_profile_through_plane": [
+    "points_mm: list",
+    "plane: str",
+    "depth_mm: float | None=None",
+    "name: str='Cut'",
+    "corner_radii_mm: float | list | None=None",
+    "keep_inside: bool=False"
+  ],
+  "cut_sketch": [
+    "sketch: str",
+    "depth_mm: float | None=None",
+    "reverse: bool=False",
+    "name: str='Cut'"
+  ],
+  "cut_slot": [
+    "length_mm: float",
+    "width_mm: float",
+    "x_mm: float",
+    "y_mm: float",
+    "angle_deg: float=0.0",
+    "depth_mm: float | None=None",
+    "name: str='Slot'"
+  ],
+  "delete_component": [
+    "component: str"
+  ],
+  "delete_equation": [
+    "equation: str"
+  ],
+  "delete_feature": [
+    "name: str",
+    "with_children: bool=False",
+    "with_equations: bool=False",
+    "dry_run: bool=False"
+  ],
+  "delete_mate": [
+    "name: str"
+  ],
+  "export": [
+    "path: str",
+    "file_format: str | None=None",
+    "quality: str='fine'",
+    "deviation_mm: float | None=None",
+    "angle_deg: float | None=None",
+    "per_component: bool=False"
+  ],
+  "extrude_sketch": [
+    "sketch: str",
+    "depth_mm: float | None=None",
+    "reverse: bool=False",
+    "name: str='Extrude'",
+    "up_to: str | None=None"
+  ],
+  "get_assembly_bounding_box": [],
+  "get_bounding_box": [],
+  "get_mass_properties": [],
+  "get_status": [],
+  "insert_component": [
+    "path: str",
+    "x_mm: float=0.0",
+    "y_mm: float=0.0",
+    "z_mm: float=0.0",
+    "fixed: bool | None=None"
+  ],
+  "list_bodies": [],
+  "list_components": [],
+  "list_dimensions": [
+    "contains: str | None=None"
+  ],
+  "list_documents": [],
+  "list_edges": [
+    "face: str | None=None",
+    "feature: str | None=None",
+    "within_mm: list | None=None",
+    "min_length_mm: float | None=None"
+  ],
+  "list_equations": [],
+  "list_faces": [
+    "component: str | None=None"
+  ],
+  "list_features": [],
+  "loft_sketches": [
+    "sketches: list",
+    "name: str='Loft'"
+  ],
+  "make_drawing": [
+    "path: str",
+    "template: str | None=None"
+  ],
+  "measure_distance": [
+    "component_a: str",
+    "component_b: str | None=None",
+    "point_mm: list | None=None",
+    "axis_mm: list | None=None"
+  ],
+  "new_assembly": [],
+  "new_part": [],
+  "open_assembly": [
+    "path: str",
+    "allow_large: bool=False"
+  ],
+  "open_part": [
+    "path: str",
+    "allow_large: bool=False"
+  ],
+  "read_sketch": [
+    "name: str"
+  ],
+  "rebuild": [
+    "top_only: bool=False"
+  ],
+  "reorder_feature": [
+    "name: str",
+    "before: str"
+  ],
+  "replace_component": [
+    "name: str",
+    "path: str",
+    "reattach_mates: bool=True"
+  ],
+  "save_assembly": [
+    "path: str"
+  ],
+  "save_part": [
+    "path: str"
+  ],
+  "screenshot": [
+    "path: str",
+    "view: str='iso'",
+    "zoom_mm: list | None=None",
+    "show_planes: bool=False",
+    "from_dir: list | None=None"
+  ],
+  "set_appearance": [
+    "rgb: list | None=None",
+    "transparency: float | None=None",
+    "component: str | None=None"
+  ],
+  "set_component_transform": [
+    "name: str",
+    "x_mm: float",
+    "y_mm: float",
+    "z_mm: float",
+    "rx_deg: float=0.0",
+    "ry_deg: float=0.0",
+    "rz_deg: float=0.0"
+  ],
+  "set_dimension": [
+    "dimension_name: str",
+    "value_mm: float"
+  ],
+  "set_equation": [
+    "equation: str"
+  ],
+  "set_equations": [
+    "equations: list"
+  ],
+  "set_material": [
+    "name: str",
+    "database: str=''",
+    "density_kg_m3: float | None=None"
+  ],
+  "slice_mesh": [
+    "path: str",
+    "axis: str",
+    "heights_mm: list",
+    "frame: str='object'"
+  ],
+  "split_body": [
+    "plane: str",
+    "name: str='Split'"
+  ],
+  "suppress_feature": [
+    "name: str",
+    "suppress: bool=True"
+  ],
+  "suppress_mate": [
+    "name: str",
+    "suppress: bool=True"
+  ],
+  "swept_region": [
+    "component: str",
+    "dimension: str",
+    "values: list",
+    "heights_mm: list",
+    "axis: str='z'",
+    "margin_mm: float=0.0",
+    "tolerance_mm: float=0.2",
+    "frame: str | None=None"
+  ]
+}
