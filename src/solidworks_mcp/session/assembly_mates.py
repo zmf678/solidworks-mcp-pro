@@ -48,6 +48,12 @@ class AssemblyMatesMixin:
         entities = [
             binding.wrap(details.MateEntity(i), self._mod.IMateEntity2) for i in range(details.GetMateEntityCount())
         ]
+        if (
+            mate.GetTypeName2() == "MateLock"
+            and len(entities) == 2
+            and all(e is not None and e.ReferenceComponent is not None for e in entities)
+        ):
+            return None
         if any(entity is None or entity.Reference is None for entity in entities):
             return {"code": None, "warning": False, "cause": "broken: a face or edge it used is gone"}
         return None

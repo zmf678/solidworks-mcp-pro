@@ -1,11 +1,10 @@
-# SolidWorks MCP
+# SolidWorks MCP Pro
 
 **English** | [简体中文](README.zh-CN.md)
 
 > **Engineering-hardened fork.** This repository is a fork of
 > [`hjbaard/SolidWorks-MCP`](https://github.com/hjbaard/SolidWorks-MCP), focused on
-> modular architecture, reproducible development and CI. The modelling engine and
-> tool surface come from upstream. The default
+> modular architecture, reproducible development and CI. The fork extends upstream modelling with batch assembly, gear drives and presentation exports. The default
 > modelling and drawing standard is **GB** (Chinese national standards), with ISO
 > as an explicit fallback. See [`Docs/MODELING-STANDARDS.md`](Docs/MODELING-STANDARDS.md),
 > [`Docs/ENGINEERING.md`](Docs/ENGINEERING.md),
@@ -21,7 +20,7 @@ modelling call returns the measured volume, mass and bounding box, so the agent
 can compare the result with the spec and correct itself instead of guessing that
 it "looks about right".
 
-<!-- mcp-name: io.github.hjbaard/solidworks-mcp -->
+<!-- mcp-name: io.github.zmf678/solidworks-mcp-pro -->
 
 <p align="center">
   <img src="Docs/images/bracket.png" width="32%" alt="3D-print mounting bracket with counterbored holes, bolt circle and cable slot">
@@ -33,6 +32,14 @@ it "looks about right".
   <img src="Docs/images/loft.png" width="32%" alt="Lofted and shelled horn">
 </p>
 <p align="center"><sub>Built by the tools themselves: a mounting bracket (every step checked against a hand calculation), an M10 bolt with a real thread, a revolved + shelled vase, a swept pipe, a lofted + shelled horn.</sub></p>
+
+## Pro 0.22.0
+
+[Assembly recipes and Codex configuration](Docs/PRO-0.22.md) · [108 tool signatures](src/solidworks_mcp/capabilities.json)
+
+Use the isolated Pro environment. Run `uv sync --extra video` for MP4 support and
+`uv run --no-sync solidworks-mcp-pro --info` to identify the build without CAD.
+Version 0.22.0 has offline regression and synthetic rendering coverage. Its new native CAD workflows have not been verified against a running SolidWorks installation.
 
 ## Why this server
 
@@ -47,7 +54,7 @@ it "looks about right".
   holes, counterbores, slots and pockets on any face; rounded polygon corners; GB-standard holes from the Hole Wizard (ISO fallback); real GB/T 196/197 metric threads;
   fillets, chamfers, shells, patterns, mirrors, ribs, equations and materials. Assemblies
   with mates and interference checks. STEP/STL/3MF export and screenshots.
-  Engraved and embossed text. Work on existing parts: list, delete, suppress and reorder features; read, extrude and cut a person's sketches; import STEP. Colours per part or component. Joints with concentric and angle mates, checked over their range. Printability checks and dimensioned drawings. Planes at any offset or angle. Several bodies per part, combined and split. Variable fillets and full rounds. Free sketches with tangent arcs and splines. 88 tools in total.
+  Engraved and embossed text. Work on existing parts: list, delete, suppress and reorder features; read, extrude and cut a person's sketches; import STEP. Colours per part or component. Joints with concentric and angle mates, checked over their range. Printability checks and dimensioned drawings. Planes at any offset or angle. Several bodies per part, combined and split. Variable fillets and full rounds. Free sketches with tangent arcs and splines. 108 tools in total.
 - **It fails loud.** A call that cannot do what was asked returns
   `{ok: false, error}` with the cause, never silently wrong geometry.
 - **A fixed, typed tool surface.** There is no "run arbitrary code" tool; the
@@ -244,6 +251,14 @@ The server speaks MCP over **stdio**.
 
 | Tool | Purpose |
 |---|---|
+| `get_server_info`, `get_task_status` | Identify the distribution and inspect task receipts offline |
+| `insert_components` | Batch insert with rotations, chunk rollback and progress |
+| `add_gear_mate`, `add_lock_mate`, `add_angle_driver` | Couple shafts and attach components |
+| `manage_configurations`, `create_exploded_view`, `exploded_view` | Create and inspect configurations and explosion steps |
+| `profile_feature`, `add_axis_pattern` | Offset closed loops and circular geometry patterns |
+| `add_helical_gear`, `add_bearing`, `insert_standard_part` | Approximate mechanical features and hardware |
+| `custom_properties`, `assembly_bom`, `make_assembly_drawing` | Item data and assembly sheets |
+| `export_scene`, `export_animation`, `export_interactive_3d` | Mesh snapshots, MP4 and offline WebGL |
 | `get_status` | Is SolidWorks reachable? revision, server version, active/current part |
 | `new_part` | Create a new empty part (becomes current) |
 | `add_box(width_mm, height_mm, depth_mm, name)` | Sketch rectangle + extrude; returns mass properties |
@@ -345,7 +360,7 @@ SolidWorks-internal metre/radian units at the boundary.
 src/solidworks_mcp/
   server.py         CLI entry point and public re-exports
   app.py            FastMCP instance, connect-time instructions, guide, dispatch
-  tools/            MCP tool declarations by domain (88 tools)
+  tools/            MCP tool declarations by domain (108 tools)
     core.py         lifecycle and connection
     solids.py       extrusion, revolve, sweep, loft, planes, ribs
     features.py     holes, threads, face features, cuts, fillets, patterns, shells
@@ -388,9 +403,8 @@ src/solidworks_mcp/
     assembly_analysis.py interference, distance, motion, swept regions
 ```
 
-The 6,646-line upstream `session.py` was split into 23 domain mixins; the public
-`SolidWorksSession` class and all 88 tool names are unchanged. The flat
-`server.py` tool list was split into seven domain modules under `tools/`. See
+The upstream `session.py` was split into domain mixins.
+The original 88 tools remain available alongside the Pro tools under `tools/`. See
 [`Docs/ARCHITECTURE.md`](Docs/ARCHITECTURE.md) for the request flow and the
 extension guide.
 

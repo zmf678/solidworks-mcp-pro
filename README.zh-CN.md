@@ -1,14 +1,22 @@
-# SolidWorks MCP（中文）
+# SolidWorks MCP Pro（中文）
 
 [English](README.md) | **简体中文**
 
 > **工程化增强分支。** 本仓库是
 > [`hjbaard/SolidWorks-MCP`](https://github.com/hjbaard/SolidWorks-MCP) 的 fork，
-> 重点做模块化、可复现开发环境、CI 和工程文档。建模内核与工具面来自上游。
+> 重点做模块化、可复现开发环境、CI 和工程文档。在上游建模内核上增加了批量装配、传动校验和可视化导出。
 > 默认建模与制图标准为 **GB（中国国家标准）**，ISO 作为显式回退。
 >
 > 本 fork **不发布到 PyPI 或公共 MCP Registry**。`uvx solidworks-mcp` 安装的是
 > 上游项目，不是本仓库。
+
+## v0.22.0
+
+[使用示例与 Codex 接入配置](Docs/PRO-0.22.md) · [108 个工具的参数清单](src/solidworks_mcp/capabilities.json)
+
+保留原 88 个工具，新增 20 个。可分块装配、校验齿轮传动、管理配置、生成爆炸图与装配工程图，并导出离线互动页面与 MP4。
+在仓库内使用 `uv sync --extra video` 安装视频组件，再用 `uv run --no-sync solidworks-mcp-pro --info` 离线核对版本。
+本版完成离线测试与模拟验证，新增的 SolidWorks 接口尚未做实机验收。
 
 ## 项目定位
 
@@ -127,7 +135,7 @@ uv run solidworks-mcp --selftest
 | [`CONTRIBUTING.zh-CN.md`](CONTRIBUTING.zh-CN.md) | 开发环境、检查、PR 规则 |
 | [`SECURITY.zh-CN.md`](SECURITY.zh-CN.md) | 安全报告 |
 | [`UPSTREAM.zh-CN.md`](UPSTREAM.zh-CN.md) | 上游关系与同步 |
-| [README.md](README.md) | 英文完整 README（含 88 个工具的完整表） |
+| [README.md](README.md) | 英文完整 README（含 108 个工具的完整表） |
 
 Agent 连接时会收到简短的建模指引。完整英文指南是 `solidworks://guide`，中文指南
 是 `solidworks://guide-zh`（源文件 `src/solidworks_mcp/guide.zh-CN.md`）。

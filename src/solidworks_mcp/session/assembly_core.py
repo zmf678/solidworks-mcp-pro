@@ -12,13 +12,11 @@ import win32com.client
 
 from .. import binding
 from ..constants import (
-    SW_ADD_COMPONENT_CURRENT_CONFIG,
     SW_BODY_SOLID,
     SW_COMPONENT_LIGHTWEIGHT_STATES,
     SW_COMPONENT_SUPPRESSED,
     SW_DELETE_ABSORBED,
     SW_DOC_ASSEMBLY,
-    SW_DOC_PART,
     SW_OPEN_DOC_SILENT,
     SW_PREF_DEFAULT_TEMPLATE_ASSEMBLY,
 )
@@ -369,62 +367,45 @@ class AssemblyCoreMixin:
         if not comp.IsFixed():
             raise SolidWorksError(f"Component '{comp.Name2}' could not be fixed.")
 
-    def insert_component(
-        self, path: str, x_mm: float = 0.0, y_mm: float = 0.0, z_mm: float = 0.0, fixed: bool | None = None
-    ) -> dict:
-        """Insert a part (.sldprt) or a sub-assembly (.sldasm) into the current
-        assembly with its ORIGIN at (x, y, z) mm.
-
-        The part's own origin lands on the given point (AddComponent5's own X/Y/Z
-        would centre the bounding box there instead, so the position is applied
-        as a transform and verified by reading it back).
-
-        fixed: True pins the component in place, False leaves it free to be moved
-        by mates. The default (None) fixes only the FIRST component, which is the
-        ground the rest of the assembly is positioned against.
-        """
-        abs_path = os.path.abspath(path)
-        doc_type = {".sldprt": SW_DOC_PART, ".sldasm": SW_DOC_ASSEMBLY}.get(os.path.splitext(abs_path)[1].lower())
-        if doc_type is None:
-            raise SolidWorksError(f"insert_component takes a .sldprt or a .sldasm (got '{path}').")
-        asm = self._require_assembly()
-        if not os.path.isfile(abs_path):
-            raise SolidWorksError(f"Part not found: {abs_path}")
-        if fixed is None:
-            fixed = not self._component_dispatches(asm)
-
-        # AddComponent5 gives None for a part that is not loaded, so open it
-        # silently first and switch back to the assembly before inserting.
-        title = self._model.GetTitle()
-        self._sw.OpenDoc6(abs_path, doc_type, SW_OPEN_DOC_SILENT, "", 0, 0)
-        self._sw.ActivateDoc3(title, True, 0, 0)
-
-        comp = binding.wrap(
-            asm.AddComponent5(abs_path, SW_ADD_COMPONENT_CURRENT_CONFIG, "", False, "", 0.0, 0.0, 0.0),
-            self._mod.IComponent2,
-        )
-        if comp is None:
-            raise SolidWorksError(
-                f"AddComponent5 returned None for '{abs_path}'. Is it a valid "
-                "SolidWorks part, and could SolidWorks load it?"
-            )
-        self._apply_transform(comp, x_mm, y_mm, z_mm, 0.0, 0.0, 0.0)
-        if fixed:
-            self._fix_component(asm, comp)
-        return {"ok": True, "component": self._component_entry(comp)}
-
     @_reads_only
-    def list_components(self) -> dict:
+    def list_components(
+        self,
+        lightweight: bool = False,
+        include_boxes: bool | None = None,
+        include_mates: bool | None = None,
+        include_transforms: bool = True,
+    ) -> dict:
         """List the components (name, path, fixed, placement, bounding box) and
         the mates: name, SolidWorks type, the dimension of a distance or angle
         mate, and the error of a mate SolidWorks flags."""
         asm = self._require_assembly()
-        comps = [self._component_entry(c) for c in self._components(asm)]
+        comps = []
+        boxes = not lightweight if include_boxes is None else include_boxes
+        mates = not lightweight if include_mates is None else include_mates
+        for c in self._components(asm):
+            row = {
+                "name": c.Name2,
+                "path": c.GetPathName(),
+                "fixed": bool(c.IsFixed()),
+                "configuration": c.ReferencedConfiguration,
+            }
+            row["suppressed"] = bool(c.IsSuppressed())
+            if include_transforms and not row["suppressed"]:
+                row.update(self._placement(c))
+            if boxes:
+                row["bounding_box_mm"] = None if row["suppressed"] else self._component_box(c)
+                if row["bounding_box_mm"] is None:
+                    row["problem"] = (
+                        "suppressed"
+                        if row["suppressed"]
+                        else "shows no geometry: missing file or stale component reference"
+                    )
+            comps.append(row)
         return {
             "ok": True,
             "count": len(comps),
             "components": comps,
-            "mates": [self._mate_entry(mate) for mate in self._mates()],
+            "mates": [self._mate_entry(mate) for mate in self._mates()] if mates else [],
         }
 
     def delete_component(self, component: str) -> dict:

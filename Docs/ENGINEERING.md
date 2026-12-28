@@ -189,7 +189,7 @@ lower the floor to make a change pass.
 
 - Mypy currently covers the core modules only. The mixins are dynamically typed
   around COM and will need a Protocol/stub layer before whole-package checking.
-- The `tools/` modules are deliberately repetitive MCP wrappers (88 tools). They
+- The `tools/` modules are deliberately repetitive MCP wrappers (108 tools). They
   are thin by design; logic lives in the session mixins.
 - Integration tests need a licensed, running SOLIDWORKS on Windows. They are not
   part of CI.

@@ -9,13 +9,17 @@ state lives on the composed class, so cross-domain helpers remain available via
 ``self`` exactly as before.
 """
 
+from ..identity import OfflineMixin
 from ._constants import SessionConstants
 from .assembly_analysis import AssemblyAnalysisMixin
 from .assembly_core import AssemblyCoreMixin
 from .assembly_mates import AssemblyMatesMixin
+from .batches import BatchMixin
 from .chamfers_shells import ChamfersShellsMixin
+from .configurations import ConfigurationMixin
 from .core import CoreMixin
 from .cuts import CutsMixin
+from .drafting import DraftingMixin
 from .export_io import ExportIOMixin
 from .face_features import FaceFeaturesMixin
 from .feature_history import FeatureHistoryMixin
@@ -23,12 +27,15 @@ from .fillets import FilletsMixin
 from .geometry import GeometryMixin
 from .holes import HolesMixin
 from .inspection import InspectionMixin
+from .machining import MachiningMixin
 from .materials import MaterialsMixin
+from .mechanisms import MechanismMixin
 from .mesh_io import MeshIOMixin
 from .mirrors import MirrorsMixin
 from .parameters import ParametersMixin
 from .patterns_planes import PatternsPlanesMixin
 from .person_sketch import PersonSketchMixin
+from .presentation import PresentationMixin
 from .printability import PrintabilityMixin
 from .sketching import SketchingMixin
 from .solids import SolidsMixin
@@ -58,9 +65,16 @@ class SolidWorksSession(
     PrintabilityMixin,
     MeshIOMixin,
     ExportIOMixin,
+    MechanismMixin,
+    ConfigurationMixin,
+    MachiningMixin,
+    PresentationMixin,
+    DraftingMixin,
+    BatchMixin,
     AssemblyCoreMixin,
     AssemblyMatesMixin,
     AssemblyAnalysisMixin,
+    OfflineMixin,
     SessionConstants,
 ):
     """Holds the SolidWorks connection and the current part or assembly document."""

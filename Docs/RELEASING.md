@@ -62,25 +62,25 @@ Then:
 ```powershell
 git checkout main
 git pull --ff-only
-git tag -a v0.21.0 -m "v0.21.0"
-git push origin v0.21.0
+git tag -a v0.22.0 -m "v0.22.0"
+git push origin v0.22.0
 
-gh release create v0.21.0 --title "0.21.0" --notes-file Docs/RELEASE_NOTES_0.21.0.md
+gh release create v0.22.0 --title "0.22.0" --notes-file Docs/RELEASE_NOTES_0.22.0.md
 ```
 
 Build artifacts may be attached manually:
 
 ```powershell
 uv build
-gh release upload v0.21.0 dist/solidworks_mcp-0.21.0-py3-none-any.whl dist/solidworks_mcp-0.21.0.tar.gz
+gh release upload v0.22.0 dist/solidworks_mcp_pro-0.22.0-py3-none-any.whl dist/solidworks_mcp_pro-0.22.0.tar.gz
 ```
 
 ## Hotfix
 
-1. Branch from the release tag: `git switch -c hotfix/v0.21.1 v0.21.0`.
+1. Branch from the release tag: `git switch -c hotfix/v0.22.1 v0.22.0`.
 2. Apply the minimal fix and add a regression test.
 3. Bump the patch version, update the changelog and open a PR to `main`.
-4. After merge, tag `v0.21.1` and publish a GitHub release.
+4. After merge, tag `v0.22.1` and publish a GitHub release.
 
 ## Rollback
 

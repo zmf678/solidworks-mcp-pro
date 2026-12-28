@@ -1,18 +1,18 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
-  "name": "io.github.hjbaard/solidworks-mcp",
-  "title": "SolidWorks",
+  "name": "io.github.zmf678/solidworks-mcp-pro",
+  "title": "SolidWorks MCP Pro",
   "description": "Model, measure and verify parametric parts and assemblies in a running SolidWorks (Windows).",
   "repository": {
-    "url": "https://github.com/hjbaard/SolidWorks-MCP",
+    "url": "https://github.com/zmf678/solidworks-mcp-pro",
     "source": "github"
   },
-  "version": "0.21.0",
+  "version": "0.22.0",
   "packages": [
     {
       "registryType": "pypi",
-      "identifier": "solidworks-mcp",
-      "version": "0.21.0",
+      "identifier": "solidworks-mcp-pro",
+      "version": "0.22.0",
       "runtimeHint": "uvx",
       "transport": {
         "type": "stdio"

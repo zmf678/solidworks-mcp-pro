@@ -102,3 +102,11 @@
 
 GB 默认不等于 GB 认证。标题栏、公差、配合、粗糙度和几何公差仍需人工审核。完整
 标准依据和实现矩阵见 `Docs/zh-CN/MODELING-STANDARDS.md`。
+
+## Pro 0.22 装配流程
+
+先用 get_server_info 核对仓库和版本。批量插入使用 insert_components，超时后先用 get_task_status 读进度。
+齿轮先定相位，再用 add_gear_mate 配合。用 add_lock_mate 绑定随轴件，用 add_angle_driver 加驱动角。
+check_motion 的 watch 可以指定组件、观察轴、轴上一点和带符号速比。分别阅读 motion_ok、restored 和 clash_free。
+用 manage_configurations 建配置，在空白配置中调用 create_exploded_view。export_scene 可同时导出 JSON、HTML 和 MP4。
+参数与近似范围见 Docs/PRO-0.22.md。本版本新增原生建模能力待实机验证。

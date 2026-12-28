@@ -3,8 +3,8 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "solidworks-mcp"
-version = "0.21.0"
+name = "solidworks-mcp-pro"
+version = "0.22.0"
 description = "MCP server that drives a local SolidWorks instance over COM for parametric part modelling."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -34,6 +34,7 @@ Changelog = "https://github.com/zmf678/solidworks-mcp-pro/blob/main/CHANGELOG.md
 Issues = "https://github.com/zmf678/solidworks-mcp-pro/issues"
 
 [project.optional-dependencies]
+video = ["moderngl>=5.10","imageio-ffmpeg>=0.5","numpy>=1.26"]
 dev = [
     "build>=1.2",
     "mypy>=1.11",
@@ -44,13 +45,14 @@ dev = [
 ]
 
 [project.scripts]
+solidworks-mcp-pro = "solidworks_mcp.server:main"
 solidworks-mcp = "solidworks_mcp.server:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
-solidworks_mcp = ["guide.md", "guide.zh-CN.md", "material_ids.json"]  # guide resources; English material ids
+solidworks_mcp = ["guide.md", "guide.zh-CN.md", "material_ids.json", "capabilities.json", "viewer.html"]  # guide resources; English material ids
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

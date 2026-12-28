@@ -37,7 +37,15 @@ async def save_assembly(path: str) -> dict:
 
 @mcp.tool()
 async def insert_component(
-    path: str, x_mm: float = 0.0, y_mm: float = 0.0, z_mm: float = 0.0, fixed: bool | None = None
+    path: str,
+    x_mm: float = 0.0,
+    y_mm: float = 0.0,
+    z_mm: float = 0.0,
+    fixed: bool | None = None,
+    rx_deg: float = 0.0,
+    ry_deg: float = 0.0,
+    rz_deg: float = 0.0,
+    configuration: str = "",
 ) -> dict:
     """Insert a .sldprt, or a .sldasm as a sub-assembly, with its ORIGIN at (x, y, z) mm.
 
@@ -46,11 +54,36 @@ async def insert_component(
     for mates. The default fixes only the FIRST component, giving the assembly a
     ground to build against. Returns the component's name, placement and box.
     """
-    return await _call(_session.insert_component, path, x_mm, y_mm, z_mm, fixed)
+    return await _call(_session.insert_component, path, x_mm, y_mm, z_mm, fixed, rx_deg, ry_deg, rz_deg, configuration)
 
 
 @mcp.tool()
-async def list_components() -> dict:
+async def insert_components(task_id: str, items: list[dict], chunk_size: int = 16, include_boxes: bool = False) -> dict:
+    """Place a resumable list of {id,path,position_mm:[x,y,z],rotation_deg:[rx,ry,rz],configuration?,fixed?}.
+    Reuse a task_id only for an identical request in the same assembly configuration. Check get_task_status after timeout.
+    The current chunk rolls back on failure, verified earlier chunks remain. Does not save your assembly.
+    """
+    result = await _call(_session.insert_components, task_id, items, chunk_size, include_boxes)
+    if not result.get("ok"):
+        result["task_id"] = task_id
+    return result
+
+
+@mcp.tool()
+async def get_task_status(task_id: str) -> dict:
+    """Read persisted batch progress and any residual instances without waiting for CAD."""
+    from ..app import _call_without_solidworks
+
+    return await _call_without_solidworks(_session.get_task_status, task_id)
+
+
+@mcp.tool()
+async def list_components(
+    lightweight: bool = False,
+    include_boxes: bool | None = None,
+    include_mates: bool | None = None,
+    include_transforms: bool = True,
+) -> dict:
     """List the assembly's components (name, path, fixed, position, rotation, bounding box) and mates.
 
     Positions are in mm and rotations in degrees, both in assembly coordinates;
@@ -59,7 +92,7 @@ async def list_components() -> dict:
     mate, and an error when SolidWorks flags it. A component that shows no
     geometry carries a `problem` (see replace_component).
     """
-    return await _call(_session.list_components)
+    return await _call(_session.list_components, lightweight, include_boxes, include_mates, include_transforms)
 
 
 @mcp.tool()
@@ -124,13 +157,13 @@ async def add_mate(
 
 
 @mcp.tool()
-async def check_interference() -> dict:
+async def check_interference(include_multibody: bool = False, treat_subassemblies_as_components: bool = True) -> dict:
     """Report component pairs whose solids overlap, with the volume in mm^3.
 
     Touching faces do not count (a bed standing on the floor is fine); only real
     overlapping material does. count == 0 means the assembly is clash-free.
     """
-    return await _call(_session.check_interference)
+    return await _call(_session.check_interference, include_multibody, treat_subassemblies_as_components)
 
 
 @mcp.tool()
@@ -150,9 +183,22 @@ async def measure_distance(
 
 
 @mcp.tool()
-async def check_motion(dimension_name: str, values: list, distances: list | None = None) -> dict:
+async def check_motion(
+    dimension_name: str,
+    values: list,
+    distances: list | None = None,
+    watch: list | None = None,
+    must_move: list | None = None,
+    must_stay: list | None = None,
+    angle_tolerance_deg: float = 0.01,
+    center_tolerance_mm: float = 0.01,
+) -> dict:
     """Step a joint through its range and check the assembly at every step.
 
+    watch=[{"component":"Wheel-1","axis":[0,0,1],"ratio":-0.25}] checks signed rotation
+    per degree of the driver about a world axis. point_mm is an optional component-local pivot.
+    Use exact instance names in must_move and must_stay. Sample <180° per moving axis.
+    clash_free covers overlaps only. motion_ok is null without explicit checks.
     dimension_name: an angle or distance mate's dimension (add_mate returns it);
     values in degrees for an angle, mm for a distance, e.g. [30, 60, 90, 120,
     150]. Each step gives the overlapping pairs with their volume and the
@@ -162,7 +208,17 @@ async def check_motion(dimension_name: str, values: list, distances: list | None
     inside a sub-assembly is 'D1@Angle1@Leg-1'. Refused while a mate is broken:
     the parts it should hold would drift and the result mean nothing.
     """
-    return await _call(_session.check_motion, dimension_name, values, distances)
+    return await _call(
+        _session.check_motion,
+        dimension_name,
+        values,
+        distances,
+        watch,
+        must_move,
+        must_stay,
+        angle_tolerance_deg,
+        center_tolerance_mm,
+    )
 
 
 @mcp.tool()

@@ -11,9 +11,9 @@
 |---|---|---|---|
 | 单元 | 默认 | 否 | 纯几何、选择器、校验、打包、工具转发、模块化守卫 |
 | 集成 | `@pytest.mark.solidworks` | 是，运行且已授权 | 真实建模，体积/质量/配合与手算对比 |
-| 可移植性 | `tests/test_server_portability.py` | 否（屏蔽 pywin32） | 非 Windows 启动、列出 88 个工具、失败响亮 |
+| 可移植性 | `tests/test_server_portability.py` | 否（屏蔽 pywin32） | 非 Windows 启动、列出 108 个工具、失败响亮 |
 | 打包 | `tests/test_packaging.py` | 否 | `pyproject.toml`、`server.json`、`__version__`、README 标记一致 |
-| 模块化 | `tests/test_modularity.py` | 否 | Mixin 组合、无重复辅助方法、88 个唯一工具、无跨 Mixin import |
+| 模块化 | `tests/test_modularity.py` | 否 | Mixin 组合、无重复辅助方法、108 个唯一工具、无跨 Mixin import |
 | 自检 | `solidworks-mcp --selftest` | 是 | 用户机器冒烟测试，小零件+手算 |
 
 ## 命令
@@ -82,7 +82,7 @@ session 方法。新增工具包装会自动纳入。
 
 - Mixin 没加入 `SolidWorksSession`；
 - 两个 Mixin 定义同名辅助方法；
-- 工具名重复或总数不是 88；
+- 工具名重复、清单与实际签名不一致或旧签名不兼容；
 - Mixin 互相 import；
 - `server.py` 没有 re-export 所有声明工具。
 

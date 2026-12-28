@@ -12,6 +12,7 @@ from importlib import resources
 from mcp.server.fastmcp import FastMCP
 
 from .errors import SolidWorksError
+from .identity import OfflineMixin
 
 # Shown to the model by every MCP client at connect time, so keep it short; the
 # long version is the solidworks://guide resource.
@@ -45,11 +46,14 @@ Pitfalls
 - add_mirror needs its plane where the copies land in material: add_box spans x 0..w, so mirror about offset_mm = w / 2, not x = 0.
 - SolidWorks' memory grows in long sessions: on a low-memory warning, save and restart SolidWorks (never during a run).
 
+Pro assembly workflows: use insert_components with stable task IDs, get_task_status on timeout, and explicit instance names.
+Use angle drivers and check_motion with signed watch ratios to validate gear motion. clash_free alone does not establish a ratio.
+Check nominal hardware and sampled tooth forms against the design. Video and HTML use prescribed rotations.
 Read the resource solidworks://guide for the full guide: recipes (holes, ribs, threads, patterns, assemblies), 3D printing, and reverse-engineering a part from a mesh.
 中文用户可读 solidworks://guide-zh（中文建模指南，GB 标准与常用配方）。
 """
 
-mcp = FastMCP("solidworks-mcp", instructions=INSTRUCTIONS)
+mcp = FastMCP("solidworks-mcp-pro", instructions=INSTRUCTIONS)
 
 
 @mcp.resource(
@@ -73,7 +77,7 @@ def guide_zh() -> str:
     return resources.files("solidworks_mcp").joinpath("guide.zh-CN.md").read_text(encoding="utf-8")
 
 
-class _NoSolidWorks:
+class _NoSolidWorks(OfflineMixin):
     """Stand-in session off Windows: every method fails with a readable error.
 
     The server still starts and lists its tools there, because MCP directories
@@ -129,11 +133,34 @@ async def _call_without_solidworks(fn, *args) -> dict:
 def _failure(exc) -> dict:
     """A failed call as the result dict the agent reads."""
     if isinstance(exc, SolidWorksError):
-        return {"ok": False, "error": str(exc)}
+        return {
+            "ok": False,
+            "error": str(exc),
+            "code": "OPERATION_FAILED",
+            "stage": "dispatch",
+            "side_effects": None,
+            "retry_safe": False,
+            **getattr(exc, "details", {}),
+        }
     if isinstance(exc, _COM_ERROR):
         # Extract the human-readable description if SolidWorks supplied one;
         # raw HRESULT tuples are useless as a correction-loop signal.
         info = getattr(exc, "excepinfo", None)
         desc = info[2] if info and len(info) > 2 and info[2] else getattr(exc, "strerror", None)
-        return {"ok": False, "error": f"SolidWorks COM error: {desc or exc}"}
-    return {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
+        return {
+            "ok": False,
+            "error": f"SolidWorks COM error: {desc or exc}",
+            "code": "COM_ERROR",
+            "hresult": getattr(exc, "hresult", None),
+            "stage": "dispatch",
+            "retry_safe": False,
+            "side_effects": None,
+        }
+    return {
+        "ok": False,
+        "error": f"{type(exc).__name__}: {exc}",
+        "code": "UNEXPECTED_ERROR",
+        "stage": "dispatch",
+        "side_effects": None,
+        "retry_safe": False,
+    }

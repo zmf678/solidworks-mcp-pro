@@ -1,6 +1,6 @@
 """MCP server entry point.
 
-The FastMCP application lives in :mod:`solidworks_mcp.app`; the 88 tool
+The FastMCP application lives in :mod:`solidworks_mcp.app`; the 108 tool
 declarations live in :mod:`solidworks_mcp.tools`. This module keeps the public
 ``python -m solidworks_mcp.server`` / ``solidworks-mcp`` entry point and
 re-exports the tool functions for scripts that import them from here.
@@ -27,7 +27,9 @@ from .tools.assembly import (
     delete_component,
     delete_mate,
     get_assembly_bounding_box,
+    get_task_status,
     insert_component,
+    insert_components,
     list_components,
     measure_distance,
     new_assembly,
@@ -38,7 +40,8 @@ from .tools.assembly import (
     suppress_mate,
     swept_region,
 )
-from .tools.core import get_status, new_part
+from .tools.core import get_server_info, get_status, new_part
+from .tools.drafting import assembly_bom, custom_properties, make_assembly_drawing
 from .tools.features import (
     add_boss_on_face,
     add_chamfer,
@@ -96,6 +99,16 @@ from .tools.io import (
     save_part,
     screenshot,
 )
+from .tools.machining import add_axis_pattern, add_bearing, add_helical_gear, insert_standard_part, profile_feature
+from .tools.mechanisms import (
+    add_angle_driver,
+    add_gear_mate,
+    add_lock_mate,
+    create_exploded_view,
+    exploded_view,
+    manage_configurations,
+)
+from .tools.presentation import export_animation, export_interactive_3d, export_scene
 from .tools.sketch import add_sketch, cut_sketch, extrude_sketch, read_sketch
 from .tools.solids import (
     add_box,
@@ -122,6 +135,9 @@ __all__ = [
     "_session",
     "_worker",
     "activate_document",
+    "add_angle_driver",
+    "add_axis_pattern",
+    "add_bearing",
     "add_boss_on_face",
     "add_box",
     "add_chamfer",
@@ -137,10 +153,13 @@ __all__ = [
     "add_extruded_spline",
     "add_fillet",
     "add_full_round",
+    "add_gear_mate",
+    "add_helical_gear",
     "add_hole",
     "add_hole_on_face",
     "add_hole_wizard",
     "add_linear_pattern",
+    "add_lock_mate",
     "add_lofted_solid",
     "add_mate",
     "add_mirror",
@@ -153,12 +172,15 @@ __all__ = [
     "add_swept_profile",
     "add_text_on_face",
     "add_thread",
+    "assembly_bom",
     "check_interference",
     "check_motion",
     "check_printability",
     "close_part",
     "combine_bodies",
     "compare_with_mesh",
+    "create_exploded_view",
+    "custom_properties",
     "cut_offset_pocket",
     "cut_profile",
     "cut_profile_on_face",
@@ -169,15 +191,23 @@ __all__ = [
     "delete_equation",
     "delete_feature",
     "delete_mate",
+    "exploded_view",
     "export",
+    "export_animation",
+    "export_interactive_3d",
+    "export_scene",
     "extrude_sketch",
     "get_assembly_bounding_box",
     "get_bounding_box",
     "get_mass_properties",
+    "get_server_info",
     "get_status",
+    "get_task_status",
     "guide",
     "guide_zh",
     "insert_component",
+    "insert_components",
+    "insert_standard_part",
     "list_bodies",
     "list_components",
     "list_dimensions",
@@ -188,13 +218,16 @@ __all__ = [
     "list_features",
     "loft_sketches",
     "main",
+    "make_assembly_drawing",
     "make_drawing",
+    "manage_configurations",
     "mcp",
     "measure_distance",
     "new_assembly",
     "new_part",
     "open_assembly",
     "open_part",
+    "profile_feature",
     "read_sketch",
     "rebuild",
     "reorder_feature",
@@ -219,15 +252,23 @@ __all__ = [
 
 def main() -> None:
     """Entry point: run the MCP server over stdio, or the selftest with --selftest."""
-    parser = argparse.ArgumentParser(prog="solidworks-mcp", description="MCP server for a running SolidWorks.")
+    parser = argparse.ArgumentParser(prog="solidworks-mcp-pro", description="MCP server for a running SolidWorks.")
     parser.add_argument(
         "--selftest",
         action="store_true",
         help="check this machine's SolidWorks with a few small parts, print a report and exit",
     )
-    selftest = parser.parse_args().selftest
+    parser.add_argument("--info", action="store_true", help="Show Pro identity and tools without contacting CAD")
+    options = parser.parse_args()
+    selftest = options.selftest
     try:
-        if not selftest:
+        if options.info:
+            import json
+
+            from .identity import server_info
+
+            print(json.dumps(server_info(), ensure_ascii=True))
+        elif not selftest:
             mcp.run()
         elif _worker is None:
             sys.exit(run_selftest(_session))
@@ -236,3 +277,7 @@ def main() -> None:
     finally:
         if _worker is not None:
             _worker.shutdown()
+
+
+if __name__ == "__main__":
+    main()

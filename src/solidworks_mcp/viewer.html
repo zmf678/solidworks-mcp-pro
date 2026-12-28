@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Assembly and motion · SolidWorks MCP Pro</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:2.2vw;background:#f4f7f9;color:#16374a;font:16px system-ui,sans-serif}header,section,article div{display:flex;align-items:center;justify-content:space-between;gap:18px}h1{font-size:clamp(18px,2.2vw,32px)}header{border-bottom:2px solid #183849}article{width:50%;min-width:0}h2{font-size:19px}b{color:#007773}canvas{display:block;width:100%;height:clamp(300px,64vh,68vw);cursor:grab;touch-action:none}button,input{cursor:pointer;accent-color:#02736e}input{flex:1;min-width:40px}button{padding:9px 14px;border-radius:6px;border:1px solid #97aeba;background:#fff;color:#123d4b;font:inherit}button:hover{background:#d8eff1}p,output{color:#4c6876}article div{border-top:1px solid #b5c7cb;padding:14px 0}output{font-variant-numeric:tabular-nums}footer{margin-top:1rem} @media(max-width:780px){section{flex-direction:column}article{width:100%}canvas{height:77vw}header,article div{gap:9px}}
+</style>
+<header><h1 id="title">SolidWorks MCP Pro</h1><button id="reset">Reset · 复位</button></header>
+<section>
+<article><h2><b>01</b>　Exploded view · 装配爆炸图</h2><canvas id="explode"></canvas>
+<div><button id="toggle">回装</button><input aria-label="Explosion" id="slide" type="range" min="0" max="1000" value="1000"><output id="percent"></output></div></article>
+<article><h2><b>02</b>　Motion · 传动示意</h2><canvas id="motion"></canvas>
+<div><button id="play">暂停</button><input aria-label="Motion" id="time" type="range" min="0" max="1000" value="0"><button id="reverse">反向</button></div></article>
+</section>
+<footer id="legend"></footer><p id="hint">Drag to orbit, wheel to zoom.　拖动旋转视角，滚轮缩放。</p>
+<script id="data" type="application/json">__SCENE__</script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id),scene=JSON.parse($('data').textContent);
+const {sin,cos,min,max}=Math,plus=(a,b)=>a.map((x,i)=>x+b[i]),sub=(a,b)=>a.map((x,i)=>x-b[i]),times=(a,s)=>a.map(x=>x*s);
+const vec=(m,v)=>[0,1,2].map(i=>m[i]*v[0]+m[i+3]*v[1]+m[i+6]*v[2]);
+function rotate(p,a,t){
+ const c=cos(t),s=sin(t),k=(1-c)*(p[0]*a[0]+p[1]*a[1]+p[2]*a[2]);
+ return [0,1,2].map(i=>c*p[i]+a[i]*k+s*(a[(i+1)%3]*p[(i+2)%3]-a[(i+2)%3]*p[(i+1)%3]));
+}
+function panel(kind){
+ const canvas=$(kind),gl=canvas.getContext('webgl2',{alpha:false,antialias:true});
+ if(!gl)throw Error('WebGL 2 unavailable');
+ const program=gl.createProgram();
+ for(const [type,body] of [[gl.VERTEX_SHADER,`#version 300 es
+ in vec3 point;in vec3 normal;out vec3 n;uniform vec3 move,scale;uniform mat3 basis;
+ void main(){n=basis*normal;gl_Position=vec4((basis*point+move)*scale,1.);}`],
+ [gl.FRAGMENT_SHADER,`#version 300 es
+ precision highp float;in vec3 n;out vec4 color;uniform vec3 base;
+ void main(){vec3 N=normalize(n),L=normalize(vec3(-.6,.8,.65));
+ float spec=pow(max(dot(N,normalize(L+vec3(0,0,1))),0.),28.);
+ color=vec4(base*(.6+.55*max(dot(N,L),0.)+.12*N.y)+.31*spec,1.);}`]]){
+   const sh=gl.createShader(type);gl.shaderSource(sh,body);gl.compileShader(sh);
+   if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));gl.attachShader(program,sh);
+ }
+ gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
+ gl.useProgram(program);gl.enable(gl.DEPTH_TEST);gl.clearColor(.957,.969,.977,1);
+ const [move,scale,basis,base]=['move','scale','basis','base'].map(x=>gl.getUniformLocation(program,x));
+ const meshes={};
+ for(const [id,m] of Object.entries(scene.meshes)){
+   const vao=gl.createVertexArray();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
+   gl.bufferData(gl.ARRAY_BUFFER,Uint8Array.from(atob(m.f32le),x=>x.charCodeAt(0)),gl.STATIC_DRAW);
+   for(const [attrib,off] of [['point',0],['normal',12]]){
+     const loc=gl.getAttribLocation(program,attrib);gl.vertexAttribPointer(loc,3,gl.FLOAT,false,24,off);gl.enableVertexAttribArray(loc);
+   }
+   meshes[id]=vao;
+ }
+ let a,b,z,old,dirty=true,last=-1;
+ function reset(){a=kind==='motion'?-.44:-.76;b=.34;z=1;dirty=true}
+ reset();canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);old=e};
+ canvas.onpointermove=e=>{if(old){a-=(e.clientX-old.clientX)*.008;b=max(-1.54,min(1.54,b+(e.clientY-old.clientY)*.008));old=e;dirty=true}};
+ canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=()=>old=null;canvas.ondblclick=reset;
+ canvas.addEventListener('wheel',e=>{e.preventDefault();z=max(.3,min(6,z*Math.exp(-e.deltaY*.001)));dirty=true},{passive:false});
+ new ResizeObserver(()=>{dirty=true}).observe(canvas);
+ function render(t){
+   if(!dirty&&last===t)return;dirty=false;last=t;
+   const w=Math.round(canvas.clientWidth*min(2,devicePixelRatio)),h=Math.round(canvas.clientHeight*min(2,devicePixelRatio));
+   if(w!==canvas.width||h!==canvas.height){canvas.width=w;canvas.height=h}
+   gl.viewport(0,0,w,h);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+   const R=[cos(a),-sin(a)*sin(b),sin(a)*cos(b),0,cos(b),sin(b),-sin(a),-cos(a)*sin(b),cos(a)*cos(b)];
+   const bounds=scene.bounds[kind],fit=z*1.95*min(w,h)/bounds.diameter;
+   gl.uniform3f(scale,fit/w,fit/h,-.94/bounds.diameter);
+   for(const item of scene.instances){
+     let p=item.origin_mm,cols=item.columns;
+     if(kind==='explode'){
+       for(const [i,v] of item.path){const q=min(1,max(0,t*scene.steps.length-i));p=plus(p,times(v,q*q*(3-2*q)))}
+     }else if(item.drive){
+       const d=item.drive,turn=v=>rotate(v,d.axis,2*Math.PI*t*d.turns);
+       cols=cols.map(turn);p=plus(d.pivot_mm,turn(sub(p,d.pivot_mm)));
+     }else if(scene.motion.length)continue;
+     gl.uniform3fv(move,vec(R,sub(p,bounds.center)));gl.uniform3fv(base,item.color);
+     gl.uniformMatrix3fv(basis,false,cols.flatMap(v=>vec(R,v)));
+     gl.bindVertexArray(meshes[item.mesh]);gl.drawArrays(gl.TRIANGLES,0,scene.meshes[item.mesh].vertices);
+   }
+ }
+ return {render,reset};
+}
+function init(){
+ const left=panel('explode'),right=panel('motion');
+ $('title').textContent=scene.configuration+'   /   '+scene.instances.length+' components';
+ let t=0,x=1,d=0,play=!!scene.motion.length,sign=1,last=0;
+ $('reset').onclick=()=>{t=0;x=1;d=0;sign=1;play=!!scene.motion.length;left.reset();right.reset()};
+ $('toggle').onclick=()=>d=d?-d:x>=1?-1:1;
+ $('slide').oninput=e=>{d=0;x=e.target.value/1000};
+ $('time').oninput=e=>{play=false;t=e.target.value/1000};
+ $('play').onclick=()=>play=!play;$('reverse').onclick=()=>sign=-sign;
+ $('toggle').disabled=$('slide').disabled=!scene.steps.length;
+ $('play').disabled=$('reverse').disabled=$('time').disabled=!scene.motion.length;
+ function tick(ms){
+   const delta=min(.075,(ms-last)/1000);last=ms;
+   if(play)t=(t+sign*delta/16+1)%1;
+   if(d){x=max(0,min(1,x+d*delta/7));if(x===0||x===1)d=0}
+   left.render(x);right.render(t);
+   $('slide').value=x*1000;$('time').value=t*1000;
+   $('toggle').textContent=d?d<0?'展开':'回装':x===1?'回装':'展开';
+   $('play').textContent=play?'暂停':'播放';$('reverse').textContent=sign>0?'反向':'正向';
+   $('percent').textContent=scene.steps.length?Math.round(x*100)+'%':'无爆炸步骤';
+   $('legend').textContent=scene.motion.map(g=>g.components[0]+'   '+(360*t*g.turns).toFixed(1)+'°').join('   /   ')||'Static assembly · 未指定传动组';
+   document.body.dataset.ready='true';requestAnimationFrame(tick);
+ }tick(0);
+}
+try{init()}catch(err){$('hint').textContent=String(err)}
+</script></html>

@@ -7,6 +7,7 @@ lets a mixin import another mixin (which would create cycles and freeze the MRO)
 """
 
 import ast
+import json
 import pathlib
 
 from solidworks_mcp.session import SolidWorksSession
@@ -84,7 +85,24 @@ def test_no_mixin_shadows_another_mixins_helper():
 def test_tool_names_are_unique_across_domain_modules():
     names = _tool_names()
     assert len(names) == len(set(names)), "a tool name is declared twice"
-    assert len(names) == 88, f"expected 88 tools, found {len(names)}"
+    manifest = json.loads((TOOLS_DIR.parent / "capabilities.json").read_text("utf8"))
+    legacy = json.loads(pathlib.Path("tests/legacy_tools.json").read_text("utf8"))
+    assert set(manifest) == set(names)
+    for file in TOOLS_DIR.glob("*.py"):
+        for fn in ast.parse(file.read_text("utf8")).body:
+            if not isinstance(fn, ast.AsyncFunctionDef) or not fn.decorator_list:
+                continue
+            fields = [
+                ast.unparse(arg) + ("=" + ast.unparse(d) if d is not None else "")
+                for arg, d in zip(
+                    fn.args.args, [None] * (len(fn.args.args) - len(fn.args.defaults)) + fn.args.defaults, strict=True
+                )
+            ]
+            assert fields == manifest[fn.name]
+            if fn.name in legacy:
+                count = len(legacy[fn.name])
+                assert fields[:count] == legacy[fn.name] and all("=" in field for field in fields[count:])
+    assert legacy.keys() <= manifest.keys()
 
 
 def test_server_reexports_every_declared_tool():
